@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Image Classification on CIFAR-10 with a Small CNN — Report</title>
+<style>
+  @page { size: A4; margin: 22mm 20mm 20mm 20mm;
+          @bottom-center { content: counter(page); font: 9pt "Noto Sans", sans-serif; color: #6b7280; } }
+  @page :first { @bottom-center { content: none; } }
+  :root { --ink: #1f2937; --navy: #1f3a5f; --accent: #2a6f97; --muted: #6b7280; --rule: #cbd5e1; }
+  html { font-family: "Linux Libertine O", "Linux Libertine", Charter, serif; font-size: 11pt; color: var(--ink); }
+  body { margin: 0; line-height: 1.42; text-align: justify; hyphens: auto; }
+  h1, h2, h3, .sans { font-family: "Noto Sans", "DejaVu Sans", sans-serif; color: var(--navy); text-align: left; }
+  h2 { font-size: 15pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.2pt solid var(--accent); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; orphans: 3; widows: 3; }
+  ul, ol { margin: 0 0 7pt; padding-left: 18pt; } li { margin-bottom: 2pt; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.8pt; background: #f1f5f9; padding: 0 2pt; border-radius: 2pt; }
+  .page-break { break-before: page; }
+
+  /* cover */
+  .cover { height: 247mm; display: flex; flex-direction: column; text-align: left; }
+  .cover .uni { font: 600 10.5pt "Noto Sans", sans-serif; letter-spacing: .08em; color: var(--accent); text-transform: uppercase; margin-top: 18mm; }
+  .cover .course { font: 10.5pt "Noto Sans", sans-serif; color: var(--muted); margin-top: 3pt; }
+  .cover h1 { font-size: 27pt; line-height: 1.15; margin: 34mm 0 6mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); font-style: italic; }
+  .cover .bar { height: 2.5pt; background: var(--navy); width: 100%; margin: 14mm 0 10mm; }
+  .cover table.meta { border: none; width: auto; font-size: 11pt; margin: 0; }
+  .cover table.meta td { border: none; padding: 3pt 18pt 3pt 0; vertical-align: top; }
+  .cover table.meta td:first-child { font: 600 9.5pt "Noto Sans", sans-serif; color: var(--navy); text-transform: uppercase; letter-spacing: .05em; padding-top: 5pt; }
+  .cover .keyresult { margin-top: auto; border-left: 3pt solid var(--accent); background: #f1f6fa; padding: 9pt 12pt; font-size: 10.5pt; }
+  .placeholder { background: #fff3bf; padding: 0 3pt; }
+
+  .abstract { margin: 0 0 6pt; padding: 10pt 14pt; background: #f8fafc; border: 0.8pt solid var(--rule); border-radius: 3pt; }
+  .abstract h2 { border: none; margin: 0 0 4pt; font-size: 12pt; padding: 0; }
+  .abstract p { margin: 0; }
+
+  /* tables */
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 4pt; font-size: 9.8pt; break-inside: avoid; }
+  th { font-family: "Noto Sans", sans-serif; font-size: 8.8pt; font-weight: 600; color: var(--navy); text-align: left; border-top: 1.2pt solid var(--ink); border-bottom: 0.8pt solid var(--ink); padding: 4pt 6pt; }
+  td { padding: 3pt 6pt; border-bottom: 0.4pt solid #e5e7eb; text-align: left; }
+  tbody tr:last-child td { border-bottom: 1.2pt solid var(--ink); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.best td { font-weight: bold; background: #eef5fb; }
+  .tcap, figcaption { font-size: 9.3pt; color: #374151; text-align: left; line-height: 1.35; }
+  .tcap { margin: 10pt 0 2pt; } .tcap b, figcaption b { color: var(--navy); font-family: "Noto Sans", sans-serif; font-size: 8.8pt; }
+  .tblock { break-inside: avoid; margin-bottom: 9pt; }
+
+  figure { margin: 9pt 0 11pt; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; display: block; margin: 0 auto 4pt; }
+  figcaption { margin-top: 2pt; }
+
+  .callout { border-left: 3pt solid var(--accent); background: #f1f6fa; padding: 7pt 11pt; margin: 8pt 0 10pt; break-inside: avoid; }
+  .callout.warn { border-color: #c2410c; background: #fff7ed; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+  .refs li { margin-bottom: 4pt; font-size: 9.6pt; text-align: left; }
+  .small { font-size: 9.5pt; }
+  svg text { font-family: "Noto Sans", sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="uni">Université Internationale de Casablanca</div>
+  <div class="course">Computer Vision with Deep Learning — Mini-project, Topic 01</div>
+  <h1>Image Classification on CIFAR-10<br>with a Small Convolutional Neural Network</h1>
+  <div class="sub">How accurately can a small CNN distinguish categories of everyday objects?</div>
+  <div class="bar"></div>
+  <table class="meta">
+    <tr><td>Student</td><td><span class="placeholder">STUDENT_NAME</span></td></tr>
+    <tr><td>Instructor</td><td>Amine Boussik</td></tr>
+    <tr><td>Date</td><td>December 2026</td></tr>
+    <tr><td>Code</td><td><code>cifar10_classification.ipynb</code> (PyTorch, Google Colab)</td></tr>
+  </table>
+  <div class="keyresult">
+    <b class="sans" style="color:var(--navy);font-size:9.5pt">KEY RESULT</b><br>
+    A 3-block CNN with 0.8 M parameters reaches <b>85.1 % test accuracy</b> (macro-F1 0.850) on the 10 000 CIFAR-10
+    test images, against 55.1 % for a dense-network baseline that has twice as many parameters.
+  </div>
+</section>
+
+<!-- ============================ ABSTRACT ============================ -->
+<div class="page-break"></div>
+<div class="abstract">
+  <h2>Abstract</h2>
+  <p>This project studies image classification on CIFAR-10, a dataset of 60 000 colour images of 32×32 pixels in
+  10 everyday classes. I compare a dense multilayer perceptron (MLP) baseline with a small convolutional neural network
+  (CNN) of three convolutional blocks, and I test the CNN with and without data augmentation. The data are split
+  reproducibly into 45 000 training, 5 000 validation and 10 000 test images; the model is selected on validation accuracy
+  and the test set is used only once, at the end. The CNN reaches <b>85.1 % test accuracy and a macro-F1 of 0.850</b>,
+  30 points above the MLP (55.1 %), while using half as many parameters. Augmentation (random crop + horizontal flip)
+  removes the gap between training and validation accuracy, but with a budget of 20 epochs it scores 1.8 points lower
+  (83.2 %). Most remaining errors come from visually similar classes (cat ↔ dog, automobile ↔ truck) and from
+  background cues; some "errors" are in fact wrong labels in the test set. A final photo test shows that the model
+  works on real photos of the 10 classes, but cannot reject objects that do not belong to any of them.</p>
+</div>
+
+<!-- ============================ 1 INTRODUCTION ============================ -->
+<h2>1. Introduction</h2>
+<p><b>Task.</b> Image classification means giving one label from a fixed list to a whole image. Here the input is a
+colour image of 32×32 pixels and the output is one of ten classes: airplane, automobile, bird, cat, deer, dog, frog,
+horse, ship and truck.</p>
+<p><b>Motivation.</b> Classification is the simplest computer-vision task, and the building block of many others
+(detection, segmentation, retrieval). It is a good way to understand why convolutional networks replaced
+hand-designed features and plain dense networks for images. CIFAR-10 is small enough to train on a free GPU in a few
+minutes, yet hard enough to show real difficulties: tiny images, varied backgrounds, and classes that look alike.</p>
+<p><b>Objective.</b> The research question is: <i>how accurately can a small CNN distinguish categories of everyday
+objects?</i> Concretely, the project:</p>
+<ol>
+  <li>prepares a reproducible train / validation / test protocol and explores the data;</li>
+  <li>trains a dense baseline (MLP) and a small CNN with at least two convolutional layers;</li>
+  <li>analyses learning curves and overfitting;</li>
+  <li>reports test accuracy, macro-F1, a per-class report and a confusion matrix, and inspects incorrect predictions;</li>
+  <li>as the optional extension, compares the CNN with and without data augmentation;</li>
+  <li>demonstrates the model on test images and on new photos.</li>
+</ol>
+
+<!-- ============================ 2 RELATED CONCEPTS ============================ -->
+<h2>2. Related concepts</h2>
+<h3>2.1 From dense networks to convolutional networks</h3>
+<p>A <b>multilayer perceptron</b> (MLP) flattens the image into a vector (3×32×32 = 3 072 numbers) and connects every
+input to every neuron. It ignores the 2-D structure of the image: a cat in the top-left corner and the same cat in the
+bottom-right corner activate completely different weights. It also needs many parameters.</p>
+<p>A <b>convolutional layer</b> instead slides small filters (here 3×3) over the image. Each filter detects a local
+pattern (an edge, a colour blob, later a texture or an eye) wherever it appears, because the <i>same</i> weights are
+used at every position (<i>weight sharing</i>). Stacking convolutions and <b>max-pooling</b> (which halves the
+resolution) lets deeper layers see larger regions and more abstract patterns [LeCun 1998; Goodfellow 2016].
+Using stacks of small 3×3 filters, as in this project, follows the VGG design [Simonyan &amp; Zisserman 2015].</p>
+<h3>2.2 Training tools</h3>
+<ul>
+  <li><b>Softmax + cross-entropy loss:</b> softmax turns the 10 output scores into probabilities; cross-entropy
+      penalises a low probability for the true class.</li>
+  <li><b>Batch normalisation</b> normalises the activations of each layer during training, which makes training faster
+      and more stable [Ioffe &amp; Szegedy 2015].</li>
+  <li><b>Dropout</b> randomly switches off neurons during training, so the network cannot rely on a few of them; it
+      reduces overfitting [Srivastava 2014].</li>
+  <li><b>Adam</b> is an optimiser that adapts the step size of each weight [Kingma &amp; Ba 2015]; a <b>cosine
+      learning-rate schedule</b> lowers the learning rate smoothly to zero [Loshchilov &amp; Hutter 2017].</li>
+  <li><b>Data augmentation</b> creates modified copies of training images (shifted, mirrored) so that the model sees
+      more variety; it is a classic regulariser for CIFAR-style data [Krizhevsky 2012].</li>
+</ul>
+<h3>2.3 Metrics</h3>
+<p><b>Accuracy</b> is the fraction of correctly classified test images. <b>Precision</b> of a class is the fraction of
+images predicted as that class which are correct; <b>recall</b> is the fraction of images of that class which are found;
+<b>F1</b> is their harmonic mean. <b>Macro-F1</b> averages the F1 of the 10 classes with equal weight, so a weak class
+cannot be hidden by strong ones. A <b>confusion matrix</b> counts, for every true class, how often each class was
+predicted. Metrics are computed with scikit-learn [Pedregosa 2011].</p>
+
+<!-- ============================ 3 DATA & METHOD ============================ -->
+<h2>3. Data and methodology</h2>
+<h3>3.1 Dataset</h3>
+<p>CIFAR-10 [Krizhevsky 2009] contains 60 000 colour images of 32×32 pixels: 50 000 official training images and
+10 000 official test images, with exactly 6 000 images per class. It is downloaded automatically with
+<code>torchvision.datasets.CIFAR10</code>. Figure 1 shows examples: objects are small, often off-centre, and seen from
+many viewpoints and on many backgrounds.</p>
+<figure>
+  <img src="figures/class_examples.png" style="width:86%">
+  <figcaption><b>Figure 1.</b> Six random training images per class (32×32 RGB, shown enlarged).</figcaption>
+</figure>
+
+<h3>3.2 Split and protocol</h3>
+<p>The 50 000 official training images are shuffled with a fixed seed (42) and split into <b>45 000 training</b> and
+<b>5 000 validation</b> images. The <b>10 000 official test images</b> are kept aside and used only once, for the final
+evaluation. The validation set is used to choose the best epoch and the best model, so the test set never influences a
+decision. Figure 2 confirms that the classes are balanced in all three splits (about 4 500 / 500 / 1 000 images per
+class), so accuracy is a meaningful metric and no re-weighting is needed.</p>
+<figure>
+  <img src="figures/class_frequencies.png" style="width:82%">
+  <figcaption><b>Figure 2.</b> Number of images per class in the training, validation and test splits.</figcaption>
+</figure>
+
+<h3>3.3 Pre-processing</h3>
+<p>Images are converted to tensors with values in [0, 1] and normalised channel by channel with the CIFAR-10 mean
+(0.4914, 0.4822, 0.4465) and standard deviation (0.2470, 0.2435, 0.2616). For the augmentation experiment, each
+training image is randomly cropped to 32×32 after a 4-pixel padding (a random shift) and horizontally flipped with
+probability 0.5. Validation and test images are <i>never</i> augmented.</p>
+
+<h3>3.4 Models</h3>
+<p><b>Baseline — MLP.</b> Flatten (3 072) → Dense 512 + ReLU + Dropout 0.3 → Dense 256 + ReLU + Dropout 0.3 →
+Dense 10. It has <b>1 707 274</b> parameters.</p>
+<p><b>Small CNN.</b> Three convolutional blocks followed by a small dense classifier (Figure 3). Each block is
+[Conv 3×3 → BatchNorm → ReLU] twice, then 2×2 max-pooling and dropout 0.25. The number of filters doubles from block
+to block (32, 64, 128) while the resolution halves (32 → 16 → 8 → 4). The classifier is Flatten (128×4×4 = 2 048) →
+Dense 256 + ReLU + Dropout 0.5 → Dense 10. It has <b>815 018</b> parameters, less than half of the MLP; 64 % of them are
+in the first dense layer (524 544), while the six convolutional layers together need only 287 008.</p>
+<figure>
+<svg viewBox="0 0 860 190" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#64748b"/></marker></defs>
+  <g font-size="11" text-anchor="middle">
+    <!-- input -->
+    <rect x="5" y="55" width="80" height="80" rx="4" fill="#e2e8f0" stroke="#64748b"/>
+    <text x="45" y="90" font-weight="600" fill="#1f3a5f">Input</text><text x="45" y="106" fill="#334155">3×32×32</text>
+    <line x1="85" y1="95" x2="108" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#ar)"/>
+    <!-- blocks -->
+    <rect x="110" y="30" width="140" height="130" rx="5" fill="#dbeafe" stroke="#2a6f97"/>
+    <text x="180" y="50" font-weight="700" fill="#1f3a5f">Block 1</text>
+    <text x="180" y="72" fill="#1e293b">Conv3×3 (32) · BN · ReLU</text><text x="180" y="88" fill="#1e293b">Conv3×3 (32) · BN · ReLU</text>
+    <text x="180" y="104" fill="#1e293b">MaxPool 2×2</text><text x="180" y="120" fill="#1e293b">Dropout 0.25</text>
+    <text x="180" y="148" fill="#2a6f97" font-weight="600">→ 32×16×16</text>
+    <line x1="250" y1="95" x2="273" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="275" y="30" width="140" height="130" rx="5" fill="#bfdbfe" stroke="#2a6f97"/>
+    <text x="345" y="50" font-weight="700" fill="#1f3a5f">Block 2</text>
+    <text x="345" y="72" fill="#1e293b">Conv3×3 (64) · BN · ReLU</text><text x="345" y="88" fill="#1e293b">Conv3×3 (64) · BN · ReLU</text>
+    <text x="345" y="104" fill="#1e293b">MaxPool 2×2</text><text x="345" y="120" fill="#1e293b">Dropout 0.25</text>
+    <text x="345" y="148" fill="#2a6f97" font-weight="600">→ 64×8×8</text>
+    <line x1="415" y1="95" x2="438" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="440" y="30" width="140" height="130" rx="5" fill="#93c5fd" stroke="#2a6f97"/>
+    <text x="510" y="50" font-weight="700" fill="#1f3a5f">Block 3</text>
+    <text x="510" y="72" fill="#1e293b">Conv3×3 (128) · BN · ReLU</text><text x="510" y="88" fill="#1e293b">Conv3×3 (128) · BN · ReLU</text>
+    <text x="510" y="104" fill="#1e293b">MaxPool 2×2</text><text x="510" y="120" fill="#1e293b">Dropout 0.25</text>
+    <text x="510" y="148" fill="#2a6f97" font-weight="600">→ 128×4×4</text>
+    <line x1="580" y1="95" x2="603" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#ar)"/>
+    <!-- classifier -->
+    <rect x="605" y="30" width="150" height="130" rx="5" fill="#fde68a" stroke="#b45309"/>
+    <text x="680" y="50" font-weight="700" fill="#78350f">Classifier</text>
+    <text x="680" y="72" fill="#1e293b">Flatten → 2 048</text><text x="680" y="88" fill="#1e293b">Dense 256 · ReLU</text>
+    <text x="680" y="104" fill="#1e293b">Dropout 0.5</text><text x="680" y="120" fill="#1e293b">Dense 10</text>
+    <line x1="755" y1="95" x2="778" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#ar)"/>
+    <rect x="780" y="55" width="75" height="80" rx="4" fill="#dcfce7" stroke="#15803d"/>
+    <text x="817" y="90" font-weight="600" fill="#14532d">Softmax</text><text x="817" y="106" fill="#334155">10 classes</text>
+  </g>
+</svg>
+<figcaption><b>Figure 3.</b> Architecture of the small CNN (815 018 parameters). Below each block: the size of its output (channels × height × width).</figcaption>
+</figure>
+
+<h3>3.5 Training settings</h3>
+<div class="tblock">
+<div class="tcap"><b>Table 1.</b> Training settings (identical for all models unless stated).</div>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Loss</td><td>Cross-entropy</td></tr>
+    <tr><td>Optimiser / learning rate</td><td>Adam, initial learning rate 10<sup>−3</sup>, cosine schedule to 0</td></tr>
+    <tr><td>Batch size</td><td>128</td></tr>
+    <tr><td>Epochs</td><td>MLP: 10 · CNN: 20 · CNN + augmentation: 20</td></tr>
+    <tr><td>Model selection</td><td>Weights of the epoch with the best <i>validation</i> accuracy</td></tr>
+    <tr><td>Reproducibility</td><td>Seed 42 for Python, NumPy and PyTorch; fixed split indices</td></tr>
+    <tr><td>Hardware / software</td><td>Google Colab, NVIDIA T4 GPU; PyTorch 2.14, torchvision, scikit-learn</td></tr>
+    <tr><td>Training time</td><td>MLP 2.0 min · CNN 4.5 min · CNN + augmentation 6.1 min</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- ============================ 4 RESULTS ============================ -->
+<h2>4. Experiments and results</h2>
+<h3>4.1 Learning curves and overfitting</h3>
+<p>Figure 4 shows the loss and accuracy on the training set (solid) and validation set (dashed) after every epoch.
+Table 2 gives the final gap between training and validation accuracy.</p>
+<figure>
+  <img src="figures/training_curves.png" style="width:100%">
+  <figcaption><b>Figure 4.</b> Training (solid) and validation (dashed) loss and accuracy for the three models.</figcaption>
+</figure>
+<div class="tblock">
+<div class="tcap"><b>Table 2.</b> Accuracy at the last epoch and gap (train − validation).</div>
+<table>
+  <thead><tr><th>Model</th><th class="num">Train accuracy</th><th class="num">Validation accuracy</th><th class="num">Gap</th><th class="num">Best validation accuracy</th></tr></thead>
+  <tbody>
+    <tr><td>MLP (baseline)</td><td class="num">0.590</td><td class="num">0.538</td><td class="num">+0.052</td><td class="num">0.538</td></tr>
+    <tr><td>Small CNN</td><td class="num">0.869</td><td class="num">0.853</td><td class="num">+0.016</td><td class="num">0.853</td></tr>
+    <tr><td>Small CNN + augmentation</td><td class="num">0.803</td><td class="num">0.833</td><td class="num">−0.030</td><td class="num">0.833</td></tr>
+  </tbody>
+</table>
+</div>
+<p><b>Interpretation.</b></p>
+<ul>
+  <li><b>MLP:</b> the validation loss stops improving (≈1.32) while the training loss keeps falling (1.15). The gap of
+      +5.2 points is a sign of <b>overfitting</b>: the MLP memorises training images instead of learning general features,
+      and it plateaus at a low accuracy.</li>
+  <li><b>CNN:</b> training and validation curves stay close. From epoch 15 to 20 the validation loss hardly changes
+      (0.460 → 0.449) while the training loss still decreases (0.435 → 0.383): this is the <b>beginning of overfitting</b>, but it stays
+      small (+1.6 points) thanks to batch normalisation, dropout and the decreasing learning rate.</li>
+  <li><b>CNN + augmentation:</b> validation accuracy is <i>higher</i> than training accuracy. This is expected:
+      training accuracy is measured on harder, augmented images and with dropout active. The model does not overfit at
+      all; it is rather <b>under-fitting</b> — its curves are still rising at epoch 20, so it would profit from more
+      epochs.</li>
+</ul>
+
+<h3>4.2 Test results</h3>
+<div class="tblock">
+<div class="tcap"><b>Table 3.</b> Results on the 10 000 held-out test images (evaluated once, after model selection).</div>
+<table>
+  <thead><tr><th>Model</th><th class="num">Parameters</th><th class="num">Test accuracy</th><th class="num">Macro-F1</th></tr></thead>
+  <tbody>
+    <tr><td>MLP (baseline)</td><td class="num">1 707 274</td><td class="num">0.5507</td><td class="num">0.5483</td></tr>
+    <tr class="best"><td>Small CNN</td><td class="num">815 018</td><td class="num">0.8508</td><td class="num">0.8501</td></tr>
+    <tr><td>Small CNN + augmentation</td><td class="num">815 018</td><td class="num">0.8324</td><td class="num">0.8306</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The CNN is clearly the best model: <b>+30 points</b> of accuracy over the MLP with less than half the parameters.
+This answers the research question: a small CNN distinguishes the 10 categories correctly in about <b>85 %</b> of
+cases. Test results agree closely with validation results (0.853 vs 0.851), which shows that the model selection did
+not overfit the validation set. Macro-F1 is almost equal to accuracy because the test set is balanced.
+With 20 epochs, augmentation costs 1.8 points; given the under-fitting seen in Figure 4, this is a consequence of
+the short training budget rather than a sign that augmentation is harmful.</p>
+
+<div class="tblock">
+<div class="tcap"><b>Table 4.</b> Per-class results of the best model (Small CNN) on the test set (1 000 images per class).</div>
+<table>
+  <thead><tr><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th>Class</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th></tr></thead>
+  <tbody>
+    <tr><td>airplane</td><td class="num">0.868</td><td class="num">0.869</td><td class="num">0.869</td><td>dog</td><td class="num">0.763</td><td class="num">0.787</td><td class="num">0.775</td></tr>
+    <tr><td><b>automobile</b></td><td class="num">0.937</td><td class="num">0.926</td><td class="num"><b>0.932</b></td><td>frog</td><td class="num">0.855</td><td class="num">0.919</td><td class="num">0.886</td></tr>
+    <tr><td>bird</td><td class="num">0.822</td><td class="num">0.750</td><td class="num">0.785</td><td>horse</td><td class="num">0.893</td><td class="num">0.875</td><td class="num">0.884</td></tr>
+    <tr><td><b>cat</b></td><td class="num">0.738</td><td class="num">0.690</td><td class="num"><b>0.713</b></td><td>ship</td><td class="num">0.919</td><td class="num">0.913</td><td class="num">0.916</td></tr>
+    <tr><td>deer</td><td class="num">0.816</td><td class="num">0.848</td><td class="num">0.832</td><td>truck</td><td class="num">0.891</td><td class="num">0.931</td><td class="num">0.911</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Vehicles are the easiest classes (automobile, ship, truck: F1 above 0.91): they have rigid shapes and typical
+backgrounds (roads, water). Animals are harder, especially <b>cat</b> (F1 0.713), <b>dog</b> and <b>bird</b>: their
+shapes change with pose, and cats and dogs share fur, size and indoor backgrounds.</p>
+
+<h3>4.3 Confusion matrices</h3>
+<figure>
+  <img src="figures/confusion_matrices.png" style="width:100%">
+  <figcaption><b>Figure 5.</b> Confusion matrices on the test set: MLP baseline (left) and Small CNN (right). Rows = true class, columns = predicted class; the diagonal counts correct predictions.</figcaption>
+</figure>
+<p>The CNN matrix is strongly diagonal. The MLP spreads its errors everywhere and confuses classes that share colours:
+airplane → ship (132, blue backgrounds), automobile ↔ truck (131 + 167) and dog → cat (222). The CNN reduces all of
+these (airplane → ship 36, automobile ↔ truck 48 + 34), but <b>cat ↔ dog stays the main confusion</b> (135 + 118 images).</p>
+
+<h3>4.4 Qualitative predictions (final demonstration)</h3>
+<p>The notebook's demonstration cell shows random test images with their true and predicted class (Figure 6). In this
+sample all eight predictions are correct; the least confident one is the dog (65 %), seen from an unusual angle.</p>
+<figure>
+  <img src="figures/demo_predictions.png" style="width:100%">
+  <figcaption><b>Figure 6.</b> Final demonstration: random test images with true and predicted class and the model's confidence (green = correct).</figcaption>
+</figure>
+<p>To test the model on images that are <i>not</i> from CIFAR-10, I added a <b>photo test</b> (notebook section 6): a
+photo is loaded from a file or a link, centre-cropped and resized to 32×32 like the training images, normalised, and
+classified. A cat photo is recognised as <b>cat (94 %)</b> (Figure 7) and a photo of two horses as <b>horse (99 %)</b>.
+The middle panel shows how little information remains at 32×32.</p>
+<figure>
+  <img src="figures/photo_test_cat.png" style="width:88%">
+  <figcaption><b>Figure 7.</b> Photo test on a new photo (Wikimedia Commons, file <i>Cat03.jpg</i>): original photo, the 32×32 image the CNN sees, and the top-3 probabilities.</figcaption>
+</figure>
+
+<!-- ============================ 5 DISCUSSION ============================ -->
+<h2>5. Discussion</h2>
+<h3>5.1 Failure cases</h3>
+<p>The CNN misclassifies 1 492 of the 10 000 test images. Table 5 lists the most frequent confusions and Figure 8
+shows the ten mistakes made with the <i>highest</i> confidence.</p>
+<div class="tblock">
+<div class="tcap"><b>Table 5.</b> Most frequent confusions of the Small CNN on the test set.</div>
+<table>
+  <thead><tr><th>True class</th><th>Predicted class</th><th class="num">Images</th><th>Likely reason</th></tr></thead>
+  <tbody>
+    <tr><td>cat</td><td>dog</td><td class="num">135</td><td rowspan="2">Similar size, fur, pose and indoor background</td></tr>
+    <tr><td>dog</td><td>cat</td><td class="num">118</td></tr>
+    <tr><td>bird</td><td>deer</td><td class="num">61</td><td>Brown animal on green/brown natural background</td></tr>
+    <tr><td>bird</td><td>airplane</td><td class="num">49</td><td>Object on a plain blue sky</td></tr>
+    <tr><td>bird</td><td>frog</td><td class="num">49</td><td>Small green/brown shape on the ground</td></tr>
+  </tbody>
+</table>
+</div>
+<figure>
+  <img src="figures/misclassified.png" style="width:96%">
+  <figcaption><b>Figure 8.</b> The ten most confident errors of the Small CNN on the test set (true and predicted class, confidence of the prediction).</figcaption>
+</figure>
+<p>Four typical causes appear:</p>
+<ul>
+  <li><b>Similar classes at low resolution.</b> At 32×32, a van, a pick-up and a police car can look like either an
+      automobile or a truck (Figure 8, top right). The boundary between these classes is partly a matter of definition.</li>
+  <li><b>Background bias.</b> Birds and airplanes on a blue sky, or a small boat on water, show that the network
+      also relies on the background, not only on the object itself.</li>
+  <li><b>Wrong labels in the test set.</b> The first two images of Figure 8 are labelled <i>cat</i> and <i>bird</i> but
+      clearly show frogs: here the model is right and the label is wrong. Such label errors are known to exist in the
+      CIFAR-10 test set [Northcutt 2021], so the true accuracy is slightly higher than measured.</li>
+  <li><b>Over-confidence.</b> All ten errors are made with a confidence close to 100 %. The softmax output is therefore
+      not a reliable measure of certainty; modern networks are known to be poorly calibrated [Guo 2017].</li>
+</ul>
+
+<h3>5.2 Limitations</h3>
+<ul>
+  <li><b>Closed set of classes.</b> The model must always answer with one of the 10 classes. During development I tried a
+      live webcam version of the photo test: a face was classified as <i>deer</i> (53 %) and a water bottle as
+      <i>bird</i> or <i>truck</i>. This is not a bug: the network has never seen an "other" class and has no way to say
+      "I don't know". This is why the final demo uses photos of the 10 classes.</li>
+  <li><b>Domain shift.</b> CIFAR-10 images are small, centred photos. Drawings, very large photos with small objects,
+      or unusual viewpoints are much harder for the model.</li>
+  <li><b>Short training budget.</b> 20 epochs were enough for the plain CNN but not for the augmented one; each
+      configuration was trained with one seed only, so differences of 1–2 points should be interpreted with care.</li>
+</ul>
+
+<h3>5.3 Data bias and leakage risks</h3>
+<p>The classes are balanced, so the model is not biased towards a frequent class. To avoid <b>leakage</b>: the test set
+is never used for training, early stopping or model selection; validation images are never augmented; the
+normalisation constants are fixed CIFAR-10 statistics; and the split is fixed by a seed. A remaining risk is the
+<b>dataset bias</b> itself: CIFAR-10 images were collected from the web in 2008 and contain typical backgrounds for each
+class, which the model partly learns (Section 5.1).</p>
+
+<h3>5.4 Possible improvements</h3>
+<ul>
+  <li>Train the augmented CNN for 50–100 epochs: augmentation usually pays off once the model has time to fit the harder data.</li>
+  <li>Use <b>transfer learning</b> with a small pretrained network (e.g. a ResNet-18 [He 2016]) — typically above 90 % on CIFAR-10.</li>
+  <li>Reject unknown objects with a confidence threshold on the maximum softmax probability [Hendrycks &amp; Gimpel 2017], after calibrating the probabilities with temperature scaling [Guo 2017].</li>
+  <li>Repeat each experiment with several seeds and report mean ± standard deviation.</li>
+</ul>
+
+<!-- ============================ 6 CONCLUSION ============================ -->
+<h2>6. Conclusion</h2>
+<p>A small CNN with three convolutional blocks classifies CIFAR-10 images with <b>85.1 % test accuracy</b> and a
+macro-F1 of <b>0.850</b>, far above a dense baseline (55.1 %) that has twice as many parameters. The decisive
+ingredients are the convolutional structure (local filters and weight sharing), batch normalisation and dropout.
+The remaining errors are understandable — cat vs dog, automobile vs truck, background cues, and even some wrong
+labels — and the model generalises to new photos of the 10 classes, but not to objects outside them.</p>
+<p><b>What I learned.</b> A clean protocol (fixed seed, a validation set for every decision, a test set used once)
+matters as much as the model. Learning curves show more than the final number: they revealed overfitting for the MLP
+and under-fitting for the augmented CNN. Finally, looking at the errors teaches more than the accuracy alone — it
+exposed label noise, background bias and over-confident predictions.</p>
+
+<div class="callout">
+<b class="sans" style="color:var(--navy);font-size:9.5pt">OWN CONTRIBUTION AND REUSED MATERIAL</b><br>
+<span class="small"><b>My work:</b> reproducible data split and exploration, the MLP and CNN definitions, the training loop with
+validation-based model selection, the augmentation comparison, all evaluation and error analysis, the photo test, and
+this report. <b>Reused:</b> the CIFAR-10 dataset [Krizhevsky 2009]; PyTorch and torchvision [Paszke 2019] for models,
+data loading and transforms; scikit-learn for metrics; Matplotlib/Seaborn for figures. The CNN follows the standard
+VGG-style pattern of stacked 3×3 convolutions [Simonyan &amp; Zisserman 2015]. Example photo: Wikimedia Commons.
+<b>AI assistance:</b> an AI assistant (Claude, Anthropic) was used to help write parts of the code and of this report;
+all results were produced by running the notebook and were checked by me.</span>
+</div>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>Krizhevsky, A. (2009). <i>Learning Multiple Layers of Features from Tiny Images</i>. Technical report, University of Toronto. https://www.cs.toronto.edu/~kriz/cifar.html</li>
+  <li>LeCun, Y., Bottou, L., Bengio, Y., &amp; Haffner, P. (1998). Gradient-based learning applied to document recognition. <i>Proceedings of the IEEE</i>, 86(11), 2278–2324.</li>
+  <li>Goodfellow, I., Bengio, Y., &amp; Courville, A. (2016). <i>Deep Learning</i>. MIT Press. https://www.deeplearningbook.org</li>
+  <li>Krizhevsky, A., Sutskever, I., &amp; Hinton, G. E. (2012). ImageNet classification with deep convolutional neural networks. <i>NeurIPS</i>.</li>
+  <li>Simonyan, K., &amp; Zisserman, A. (2015). Very deep convolutional networks for large-scale image recognition. <i>ICLR</i>.</li>
+  <li>Ioffe, S., &amp; Szegedy, C. (2015). Batch normalization: Accelerating deep network training by reducing internal covariate shift. <i>ICML</i>.</li>
+  <li>Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., &amp; Salakhutdinov, R. (2014). Dropout: A simple way to prevent neural networks from overfitting. <i>JMLR</i>, 15, 1929–1958.</li>
+  <li>Kingma, D. P., &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <i>ICLR</i>.</li>
+  <li>Loshchilov, I., &amp; Hutter, F. (2017). SGDR: Stochastic gradient descent with warm restarts. <i>ICLR</i>.</li>
+  <li>He, K., Zhang, X., Ren, S., &amp; Sun, J. (2016). Deep residual learning for image recognition. <i>CVPR</i>.</li>
+  <li>Guo, C., Pleiss, G., Sun, Y., &amp; Weinberger, K. Q. (2017). On calibration of modern neural networks. <i>ICML</i>.</li>
+  <li>Hendrycks, D., &amp; Gimpel, K. (2017). A baseline for detecting misclassified and out-of-distribution examples in neural networks. <i>ICLR</i>.</li>
+  <li>Northcutt, C. G., Athalye, A., &amp; Mueller, J. (2021). Pervasive label errors in test sets destabilize machine learning benchmarks. <i>NeurIPS Datasets and Benchmarks Track</i>.</li>
+  <li>Paszke, A., et al. (2019). PyTorch: An imperative style, high-performance deep learning library. <i>NeurIPS</i>.</li>
+  <li>Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. <i>JMLR</i>, 12, 2825–2830.</li>
+</ol>
+
+<h3>Appendix — How to reproduce</h3>
+<p class="small">Open <code>cifar10_classification.ipynb</code> in Google Colab (File → Upload notebook), select
+<i>Runtime → Change runtime type → T4 GPU</i>, then <i>Runtime → Run all</i> (about 15 minutes). CIFAR-10 is
+downloaded automatically. In section 6, set <code>IMAGE_URL</code> to a photo link, or to <code>""</code> to upload a
+photo from your computer. Dependencies are listed in <code>requirements.txt</code>; see <code>README.md</code>.</p>
+
+</body>
+</html>

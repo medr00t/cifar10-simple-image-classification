@@ -1,0 +1,15 @@
+# Python / environments
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Dataset and trained weights (re-created by the notebook)
+data/
+*.pt
+
+# Course brief (instructor's document, not part of the project)
+Computer_Vision_DL_Mini_Projects_*.pdf
+
+# Report build leftovers
+report/.build_report.html
